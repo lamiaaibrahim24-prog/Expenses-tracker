@@ -40,7 +40,7 @@
     }
 
     .container {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
     }
 
@@ -305,7 +305,7 @@
     <header>
       <div>
         <h1>متابعة الراتب والمصاريف</h1>
-        <div class="sub">تسجيل ذاتي + رسائل البنك / إنستاباي + نسخ احتياطية + تصدير Excel</div>
+        <div class="sub">تواريخ (يوم/شهر/سنة) + حفظ نسخة على الموبايل + رسائل البنك وإنستاباي + Excel</div>
       </div>
       <div class="row-actions" style="margin-top:0;">
         <button type="button" class="btn-secondary" id="exportCsvBtn">تصدير Excel (CSV)</button>
@@ -317,7 +317,7 @@
 
     <section class="summary" aria-label="ملخص الحساب">
       <div class="stat">
-        <div class="label">إجمالي الراتب / الدخل</div>
+        <div class="label">إجمالي الراتب / الدخل (Total Salary)</div>
         <div class="value val-income" id="totalIncome">0.00</div>
       </div>
       <div class="stat">
@@ -340,6 +340,10 @@
             <input type="number" step="0.01" min="0.01" id="salaryAmount" placeholder="مثال: 15000" required />
           </div>
           <div>
+            <label for="salaryDate">التاريخ (يوم / شهر / سنة)</label>
+            <input type="date" id="salaryDate" required />
+          </div>
+          <div>
             <label for="salaryMethod">طريقة الاستلام</label>
             <select id="salaryMethod">
               <option value="حساب بنكي">حساب بنكي</option>
@@ -347,10 +351,10 @@
               <option value="إنستاباي">إنستاباي</option>
             </select>
           </div>
-          <div>
-            <label for="salaryNote">البيان / المصدر</label>
-            <input type="text" id="salaryNote" placeholder="مثال: راتب الشهر" />
-          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label for="salaryNote">البيان / المصدر</label>
+          <input type="text" id="salaryNote" placeholder="مثال: راتب الشهر" />
         </div>
         <div class="row-actions">
           <button type="submit" class="btn-income" id="addSalaryBtn">إضافة الراتب</button>
@@ -358,14 +362,18 @@
       </form>
     </section>
 
-    <!-- إضافة مصروف بتفاصيل الدفع -->
+    <!-- إضافة مصروف بتفاصيل الدفع والتاريخ -->
     <section class="card">
       <h2>إضافة مصروف (تسجيل ذاتي)</h2>
       <form id="expenseForm">
-        <div class="grid-2">
+        <div class="grid-3">
           <div>
             <label for="expenseAmount">المبلغ</label>
             <input type="number" step="0.01" min="0.01" id="expenseAmount" placeholder="مثال: 250" required />
+          </div>
+          <div>
+            <label for="expenseDate">التاريخ (يوم / شهر / سنة)</label>
+            <input type="date" id="expenseDate" required />
           </div>
           <div>
             <label for="expenseCategory">التصنيف</label>
@@ -416,7 +424,7 @@
         </div>
 
         <div style="margin-top:10px;">
-          <label for="expenseNote">ملاحظة</label>
+          <label for="expenseNote">ملاحظة / تفاصيل المصروف</label>
           <input type="text" id="expenseNote" placeholder="مثال: سوبر ماركت أو تحويل إنستاباي" />
         </div>
 
@@ -443,9 +451,9 @@
 
     <!-- النسخ الاحتياطية والرجوع إليها -->
     <section class="card">
-      <h2>النسخ الاحتياطية والرجوع إليها</h2>
+      <h2>النسخ الاحتياطية على الموبايل والرجوع إليها</h2>
       <div class="row-actions" style="margin-top:0;">
-        <button type="button" class="btn-accent" id="createBackupBtn">حفظ نسخة احتياطية الآن</button>
+        <button type="button" class="btn-accent" id="createBackupBtn">حفظ نسخة على الموبايل الآن</button>
         <button type="button" class="btn-secondary" id="exportJsonBtn">تحميل ملف نسخة (JSON)</button>
         <button type="button" class="btn-secondary" id="importJsonTriggerBtn">استعادة من ملف (JSON)</button>
         <input type="file" id="importJsonFile" accept=".json,application/json" class="hidden-field" />
@@ -464,8 +472,8 @@
     (function () {
       "use strict";
 
-      var STORAGE_KEY = "expenses_salary_app_v2";
-      var MAX_BACKUPS = 10;
+      var STORAGE_KEY = "expenses_salary_app_v3";
+      var MAX_BACKUPS = 15;
 
       var state = {
         transactions: [],
@@ -482,6 +490,38 @@
         showToast._timer = setTimeout(function () {
           el.className = "toast";
         }, 3500);
+      }
+
+      function getTodayIsoDate() {
+        var now = new Date();
+        var year = now.getFullYear();
+        var month = String(now.getMonth() + 1).padStart(2, "0");
+        var day = String(now.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+      }
+
+      function formatIsoDateArabic(isoDate) {
+        if (!isoDate) return new Date().toLocaleDateString("ar-EG");
+        var parts = String(isoDate).split("-");
+        if (parts.length === 3) {
+          var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          if (!isNaN(d.getTime())) {
+            return d.toLocaleDateString("ar-EG", {
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit"
+            });
+          }
+        }
+        return String(isoDate);
+      }
+
+      function resetDefaultDates() {
+        var today = getTodayIsoDate();
+        var sDate = document.getElementById("salaryDate");
+        var eDate = document.getElementById("expenseDate");
+        if (sDate && !sDate.value) sDate.value = today;
+        if (eDate && !eDate.value) eDate.value = today;
       }
 
       function loadState() {
@@ -562,6 +602,9 @@
           return false;
         }
 
+        var rawDate = tx.txDate || getTodayIsoDate();
+        var displayDate = tx.date || formatIsoDateArabic(rawDate);
+
         var item = {
           id: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
           type: tx.type === "income" ? "income" : "expense",
@@ -572,7 +615,8 @@
           bankName: tx.bankName || "",
           note: (tx.note || "").trim(),
           source: tx.source || "تسجيل ذاتي",
-          date: tx.date || new Date().toLocaleString("ar-EG")
+          txDate: rawDate,
+          date: displayDate
         };
 
         state.transactions.unshift(item);
@@ -593,7 +637,7 @@
       function createBackupSnapshot(label) {
         var snapshot = {
           id: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
-          label: label || "نسخة احتياطية",
+          label: label || "نسخة على الموبايل",
           createdAt: new Date().toLocaleString("ar-EG"),
           count: state.transactions.length,
           transactions: JSON.parse(JSON.stringify(state.transactions)),
@@ -606,7 +650,7 @@
         }
         saveState();
         renderBackups();
-        showToast("تم حفظ نسخة احتياطية (" + snapshot.count + " عملية).");
+        showToast("تم حفظ نسخة على الموبايل (" + snapshot.count + " عملية).");
       }
 
       function restoreBackupSnapshot(backupId) {
@@ -622,7 +666,7 @@
           return;
         }
 
-        if (!window.confirm("هل تريد استرجاع هذه النسخة الاحتياطية من (" + found.createdAt + ")؟")) {
+        if (!window.confirm("هل تريد استرجاع هذه النسخة من (" + found.createdAt + ")؟")) {
           return;
         }
 
@@ -630,7 +674,7 @@
         state.seenSmsHashes = Array.isArray(found.seenSmsHashes) ? found.seenSmsHashes.slice() : [];
         saveState();
         render();
-        showToast("تمت استعادة النسخة الاحتياطية بنجاح.");
+        showToast("تمت استعادة النسخة بنجاح.");
       }
 
       function deleteBackupSnapshot(backupId) {
@@ -639,7 +683,7 @@
         });
         saveState();
         renderBackups();
-        showToast("تم حذف النسخة الاحتياطية.");
+        showToast("تم حذف النسخة.");
       }
 
       function exportBackupJson() {
@@ -652,7 +696,7 @@
         var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
         var url = URL.createObjectURL(blob);
         var link = document.createElement("a");
-        var today = new Date().toISOString().slice(0, 10);
+        var today = getTodayIsoDate();
 
         link.href = url;
         link.download = "backup-expenses-" + today + ".json";
@@ -663,7 +707,7 @@
         setTimeout(function () {
           URL.revokeObjectURL(url);
         }, 1000);
-        showToast("تم تحميل ملف النسخة الاحتياطية (JSON).");
+        showToast("تم تحميل ملف النسخة على الموبايل (JSON).");
       }
 
       function importBackupJsonFile(file) {
@@ -789,7 +833,8 @@
           cardType: parsed.cardType,
           bankName: parsed.bankName,
           note: parsed.note,
-          source: parsed.source
+          source: parsed.source,
+          txDate: getTodayIsoDate()
         });
 
         if (added) {
@@ -814,51 +859,93 @@
       }
 
       function exportToCsv() {
-        if (!state.transactions.length) {
-          showToast("لا توجد عمليات لتصديرها.", true);
-          return;
-        }
-
-        var headers = [
-          "النوع",
-          "المبلغ",
-          "التصنيف",
-          "طريقة الدفع / الاستلام",
-          "نوع البطاقة",
-          "البنك",
-          "الملاحظة / البيان",
-          "المصدر",
-          "التاريخ"
-        ];
-        var lines = [headers.map(csvEscape).join(",")];
+        var totalSalary = 0;
+        var expenses = [];
 
         for (var i = 0; i < state.transactions.length; i++) {
           var t = state.transactions[i];
-          lines.push(
+          if (t.type === "income") {
+            totalSalary += Number(t.amount) || 0;
+          } else {
+            expenses.push(t);
+          }
+        }
+
+        // ترتيب المصروفات من الأقدم للأحدث لخصمها تصاعدياً من Total Salary
+        var chronologicalExpenses = expenses.slice().sort(function (a, b) {
+          var da = a.txDate || "";
+          var db = b.txDate || "";
+          if (da < db) return -1;
+          if (da > db) return 1;
+          return 0;
+        });
+
+        var totalExpenses = 0;
+        for (var e = 0; e < chronologicalExpenses.length; e++) {
+          totalExpenses += Number(chronologicalExpenses[e].amount) || 0;
+        }
+
+        var finalRemaining = totalSalary - totalExpenses;
+
+        var rows = [];
+        rows.push(["Total Salary", totalSalary.toFixed(2)].map(csvEscape).join(","));
+        rows.push(["Total Expenses", totalExpenses.toFixed(2)].map(csvEscape).join(","));
+        rows.push(["Remaining Salary", finalRemaining.toFixed(2)].map(csvEscape).join(","));
+        rows.push([]);
+        rows.push(
+          [
+            "التاريخ (يوم/شهر/سنة)",
+            "التصنيف",
+            "التفاصيل / الملاحظة",
+            "طريقة الدفع",
+            "نوع البطاقة",
+            "البنك",
+            "المصدر",
+            "قيمة المصروف المخصوم",
+            "المتبقي من الراتب بعد الخصم"
+          ]
+            .map(csvEscape)
+            .join(",")
+        );
+
+        var runningBalance = totalSalary;
+        for (var k = 0; k < chronologicalExpenses.length; k++) {
+          var exp = chronologicalExpenses[k];
+          var expAmt = Number(exp.amount) || 0;
+          runningBalance -= expAmt;
+          rows.push(
             [
-              t.type === "income" ? "دخل / راتب" : "مصروف",
-              t.amount,
-              t.category,
-              t.paymentMethod || "",
-              t.cardType || "",
-              t.bankName || "",
-              t.note,
-              t.source,
-              t.date
+              exp.date || formatIsoDateArabic(exp.txDate),
+              exp.category || "",
+              exp.note || "",
+              exp.paymentMethod || "",
+              exp.cardType || "",
+              exp.bankName || "",
+              exp.source || "",
+              (-expAmt).toFixed(2),
+              runningBalance.toFixed(2)
             ]
               .map(csvEscape)
               .join(",")
           );
         }
 
-        var csvContent = "\uFEFF" + lines.join("\r\n");
+        if (!chronologicalExpenses.length) {
+          rows.push(
+            ["-", "لا توجد مصروفات مسجلة", "", "", "", "", "", "0.00", totalSalary.toFixed(2)]
+              .map(csvEscape)
+              .join(",")
+          );
+        }
+
+        var csvContent = "\uFEFF" + rows.join("\r\n");
         var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         var url = URL.createObjectURL(blob);
         var link = document.createElement("a");
-        var today = new Date().toISOString().slice(0, 10);
+        var today = getTodayIsoDate();
 
         link.href = url;
-        link.download = "expenses-salary-" + today + ".csv";
+        link.download = "salary-and-expenses-" + today + ".csv";
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -867,7 +954,7 @@
           URL.revokeObjectURL(url);
         }, 1000);
 
-        showToast("تم تصدير ملف CSV بنجاح (يفتح مباشرة في Excel).");
+        showToast("تم تصدير ملف Excel (CSV) بـ Total Salary والمصاريف المخصومة والتواريخ.");
       }
 
       function renderBackups() {
@@ -875,7 +962,7 @@
         if (!el) return;
 
         if (!state.backups.length) {
-          el.innerHTML = '<div class="empty">لا توجد نسخ احتياطية محفوظة بعد. اضغط «حفظ نسخة احتياطية الآن» قبل أي تعديل كبير.</div>';
+          el.innerHTML = '<div class="empty">لا توجد نسخ محفوظة على الموبايل بعد. اضغط «حفظ نسخة على الموبايل الآن» للرجوع إليها في أي وقت.</div>';
           return;
         }
 
@@ -943,6 +1030,7 @@
           var item = state.transactions[j];
           var isInc = item.type === "income";
           var payLabel = formatPaymentLabel(item);
+          var dateStr = item.date || formatIsoDateArabic(item.txDate);
 
           html +=
             '<div class="item">' +
@@ -955,9 +1043,9 @@
             (item.note ? " — " + escapeHtml(item.note) : "") +
             "</div>" +
             '<div class="item-meta">' +
-            escapeHtml(item.source) +
+            escapeHtml(dateStr) +
             " • " +
-            escapeHtml(item.date) +
+            escapeHtml(item.source) +
             "</div>" +
             "</div>" +
             '<div class="item-right">' +
@@ -1020,7 +1108,8 @@
                 category: "راتب",
                 paymentMethod: "حساب بنكي",
                 note: noteParam || "إضافة سريعة للراتب",
-                source: "اختصار / رابط"
+                source: "اختصار / رابط",
+                txDate: getTodayIsoDate()
               })
             ) {
               didChange = true;
@@ -1054,9 +1143,11 @@
         document.getElementById("salaryForm").addEventListener("submit", function (e) {
           e.preventDefault();
           var amountInput = document.getElementById("salaryAmount");
+          var dateInput = document.getElementById("salaryDate");
           var methodInput = document.getElementById("salaryMethod");
           var noteInput = document.getElementById("salaryNote");
           var amount = parseFloat(amountInput.value);
+          var chosenDate = dateInput.value || getTodayIsoDate();
 
           if (
             addTransaction({
@@ -1065,18 +1156,22 @@
               category: "راتب",
               paymentMethod: methodInput.value,
               note: noteInput.value || "راتب",
-              source: "تسجيل ذاتي"
+              source: "تسجيل ذاتي",
+              txDate: chosenDate,
+              date: formatIsoDateArabic(chosenDate)
             })
           ) {
             amountInput.value = "";
             noteInput.value = "";
-            showToast("تمت إضافة الراتب بنجاح.");
+            dateInput.value = getTodayIsoDate();
+            showToast("تمت إضافة الراتب بالتاريخ المحدد.");
           }
         });
 
         document.getElementById("expenseForm").addEventListener("submit", function (e) {
           e.preventDefault();
           var amountInput = document.getElementById("expenseAmount");
+          var dateInput = document.getElementById("expenseDate");
           var catInput = document.getElementById("expenseCategory");
           var methodInput = document.getElementById("paymentMethod");
           var cardInput = document.getElementById("cardType");
@@ -1085,6 +1180,7 @@
           var noteInput = document.getElementById("expenseNote");
 
           var amount = parseFloat(amountInput.value);
+          var chosenDate = dateInput.value || getTodayIsoDate();
           var method = methodInput.value;
           var cardType = method === "فيزا" ? cardInput.value : "";
           var bankName = "";
@@ -1105,13 +1201,16 @@
               cardType: cardType,
               bankName: bankName,
               note: noteInput.value,
-              source: "تسجيل ذاتي"
+              source: "تسجيل ذاتي",
+              txDate: chosenDate,
+              date: formatIsoDateArabic(chosenDate)
             })
           ) {
             amountInput.value = "";
             customBankInput.value = "";
             noteInput.value = "";
-            showToast("تمت إضافة المصروف بنجاح.");
+            dateInput.value = getTodayIsoDate();
+            showToast("تمت إضافة المصروف بالتاريخ المحدد.");
           }
         });
 
@@ -1131,7 +1230,7 @@
         });
 
         document.getElementById("createBackupBtn").addEventListener("click", function () {
-          createBackupSnapshot("نسخة يدوية");
+          createBackupSnapshot("نسخة على الموبايل");
         });
 
         document.getElementById("exportJsonBtn").addEventListener("click", exportBackupJson);
@@ -1167,13 +1266,13 @@
             showToast("السجل فارغ بالفعل.");
             return;
           }
-          if (window.confirm("سيتم حفظ نسخة احتياطية تلقائية قبل مسح العمليات. هل تريد المتابعة؟")) {
+          if (window.confirm("سيتم حفظ نسخة على الموبايل تلقائياً قبل مسح العمليات. هل تريد المتابعة؟")) {
             createBackupSnapshot("تلقائية قبل مسح الكل");
             state.transactions = [];
             state.seenSmsHashes = [];
             saveState();
             render();
-            showToast("تم مسح العمليات مع الاحتفاظ بنسخة احتياطية.");
+            showToast("تم مسح العمليات مع الاحتفاظ بنسخة على الموبايل.");
           }
         });
 
@@ -1185,6 +1284,7 @@
       }
 
       loadState();
+      resetDefaultDates();
       updatePaymentFieldsVisibility();
       bindEvents();
       render();

@@ -20,6 +20,8 @@
       --danger-soft: #fef2f2;
       --income: #15803d;
       --income-soft: #f0fdf4;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
       --radius: 14px;
     }
 
@@ -30,7 +32,7 @@
 
     body {
       margin: 0;
-      padding: calc(16px + env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));
+      padding: calc(16px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom));
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -38,7 +40,7 @@
     }
 
     .container {
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
     }
 
@@ -110,8 +112,14 @@
       gap: 10px;
     }
 
-    @media (max-width: 520px) {
-      .summary, .grid-2 {
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .summary, .grid-2, .grid-3 {
         grid-template-columns: 1fr;
       }
     }
@@ -143,7 +151,7 @@
       border: none;
       border-radius: 10px;
       padding: 10px 14px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
@@ -170,6 +178,11 @@
 
     .btn-expense {
       background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-accent {
+      background: var(--accent);
       color: #fff;
     }
 
@@ -211,6 +224,17 @@
       background: var(--danger-soft);
       color: var(--danger);
       border-color: #fecaca;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-inline-start: 6px;
     }
 
     .list {
@@ -270,6 +294,10 @@
       color: var(--muted);
       margin-top: 8px;
     }
+
+    .hidden-field {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -277,7 +305,7 @@
     <header>
       <div>
         <h1>متابعة الراتب والمصاريف</h1>
-        <div class="sub">تسجيل ذاتي + رسائل البنك + تصدير Excel (CSV)</div>
+        <div class="sub">تسجيل ذاتي + رسائل البنك / إنستاباي + نسخ احتياطية + تصدير Excel</div>
       </div>
       <div class="row-actions" style="margin-top:0;">
         <button type="button" class="btn-secondary" id="exportCsvBtn">تصدير Excel (CSV)</button>
@@ -306,14 +334,22 @@
     <section class="card">
       <h2>إضافة راتب / دخل</h2>
       <form id="salaryForm">
-        <div class="grid-2">
+        <div class="grid-3">
           <div>
             <label for="salaryAmount">المبلغ</label>
             <input type="number" step="0.01" min="0.01" id="salaryAmount" placeholder="مثال: 15000" required />
           </div>
           <div>
+            <label for="salaryMethod">طريقة الاستلام</label>
+            <select id="salaryMethod">
+              <option value="حساب بنكي">حساب بنكي</option>
+              <option value="كاش">كاش</option>
+              <option value="إنستاباي">إنستاباي</option>
+            </select>
+          </div>
+          <div>
             <label for="salaryNote">البيان / المصدر</label>
-            <input type="text" id="salaryNote" placeholder="مثال: راتب شهر ديسمبر" />
+            <input type="text" id="salaryNote" placeholder="مثال: راتب الشهر" />
           </div>
         </div>
         <div class="row-actions">
@@ -322,9 +358,9 @@
       </form>
     </section>
 
-    <!-- إضافة مصروف -->
+    <!-- إضافة مصروف بتفاصيل الدفع -->
     <section class="card">
-      <h2>إضافة مصروف</h2>
+      <h2>إضافة مصروف (تسجيل ذاتي)</h2>
       <form id="expenseForm">
         <div class="grid-2">
           <div>
@@ -343,29 +379,78 @@
             </select>
           </div>
         </div>
+
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <label for="paymentMethod">طريقة الدفع</label>
+            <select id="paymentMethod">
+              <option value="كاش">كاش</option>
+              <option value="فيزا">فيزا</option>
+              <option value="إنستاباي">إنستاباي</option>
+            </select>
+          </div>
+
+          <div id="cardTypeGroup" class="hidden-field">
+            <label for="cardType">نوع البطاقة</label>
+            <select id="cardType">
+              <option value="ميزة">ميزة</option>
+              <option value="كريديت">كريديت</option>
+              <option value="خصم مباشر">خصم مباشر</option>
+            </select>
+          </div>
+
+          <div id="bankNameGroup" class="hidden-field">
+            <label for="bankName">البنك</label>
+            <select id="bankName">
+              <option value="بنك مصر">بنك مصر</option>
+              <option value="CIB">CIB</option>
+              <option value="البنك الأهلي">البنك الأهلي</option>
+              <option value="بنك آخر">بنك آخر</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customBankGroup" class="hidden-field" style="margin-top:10px;">
+          <label for="customBankName">اسم البنك الآخر</label>
+          <input type="text" id="customBankName" placeholder="اكتب اسم البنك" />
+        </div>
+
         <div style="margin-top:10px;">
           <label for="expenseNote">ملاحظة</label>
-          <input type="text" id="expenseNote" placeholder="مثال: سوبر ماركت أو أوبر" />
+          <input type="text" id="expenseNote" placeholder="مثال: سوبر ماركت أو تحويل إنستاباي" />
         </div>
+
         <div class="row-actions">
           <button type="submit" class="btn-expense" id="addExpenseBtn">إضافة المصروف</button>
         </div>
       </form>
     </section>
 
-    <!-- تحليل رسالة البنك -->
+    <!-- إضافة من رسالة بنك أو إنستاباي -->
     <section class="card">
-      <h2>إضافة من رسالة بنك (SMS)</h2>
-      <label for="smsText">الصق نص رسالة البنك هنا</label>
-      <textarea id="smsText" placeholder="مثال: تم خصم 320.50 ج.م من بطاقتك لدى كارفور أو Purchase of 45.00 USD at Uber"></textarea>
+      <h2>إضافة من رسالة بنك أو إنستاباي</h2>
+      <label for="smsText">الصق نص رسالة البنك أو رسالة / إشعار إنستاباي هنا</label>
+      <textarea id="smsText" placeholder="مثال: تم خصم 320.50 ج.م من بطاقة CIB كريديت أو InstaPay: تم تحويل 500.00 EGP بنجاح"></textarea>
       <div class="row-actions">
         <button type="button" class="btn-primary" id="parseSmsBtn">تحليل وإضافة الرسالة</button>
-        <button type="button" class="btn-secondary" id="sampleExpenseSmsBtn">تجربة رسالة خصم</button>
-        <button type="button" class="btn-secondary" id="sampleSalarySmsBtn">تجربة رسالة إيداع</button>
+        <button type="button" class="btn-secondary" id="sampleBankSmsBtn">تجربة رسالة بنك</button>
+        <button type="button" class="btn-secondary" id="sampleInstapayBtn">تجربة رسالة إنستاباي</button>
       </div>
       <div class="hint">
-        يدعم الفتح التلقائي من اختصارات آيفون عبر الرابط: <code>?sms=نص_الرسالة</code> أو <code>?salary=15000&amp;note=الراتب</code>
+        للإضافة التلقائية من اختصارات آيفون (Shortcuts): افتح الرابط ومعه <code>?sms=نص_الرسالة</code> أو <code>?instapay=نص_الرسالة</code>.
       </div>
+    </section>
+
+    <!-- النسخ الاحتياطية والرجوع إليها -->
+    <section class="card">
+      <h2>النسخ الاحتياطية والرجوع إليها</h2>
+      <div class="row-actions" style="margin-top:0;">
+        <button type="button" class="btn-accent" id="createBackupBtn">حفظ نسخة احتياطية الآن</button>
+        <button type="button" class="btn-secondary" id="exportJsonBtn">تحميل ملف نسخة (JSON)</button>
+        <button type="button" class="btn-secondary" id="importJsonTriggerBtn">استعادة من ملف (JSON)</button>
+        <input type="file" id="importJsonFile" accept=".json,application/json" class="hidden-field" />
+      </div>
+      <div id="backupList" class="list" style="margin-top:12px;"></div>
     </section>
 
     <!-- سجل العمليات -->
@@ -379,10 +464,13 @@
     (function () {
       "use strict";
 
-      var STORAGE_KEY = "expenses_salary_app_v1";
+      var STORAGE_KEY = "expenses_salary_app_v2";
+      var MAX_BACKUPS = 10;
+
       var state = {
         transactions: [],
-        seenSmsHashes: []
+        seenSmsHashes: [],
+        backups: []
       };
 
       function showToast(message, isError) {
@@ -393,7 +481,7 @@
         clearTimeout(showToast._timer);
         showToast._timer = setTimeout(function () {
           el.className = "toast";
-        }, 3200);
+        }, 3500);
       }
 
       function loadState() {
@@ -406,6 +494,9 @@
           }
           if (parsed && Array.isArray(parsed.seenSmsHashes)) {
             state.seenSmsHashes = parsed.seenSmsHashes;
+          }
+          if (parsed && Array.isArray(parsed.backups)) {
+            state.backups = parsed.backups;
           }
         } catch (err) {
           showToast("تعذر قراءة البيانات المحفوظة محلياً.", true);
@@ -446,6 +537,24 @@
         return (h >>> 0).toString(16);
       }
 
+      function formatPaymentLabel(tx) {
+        if (tx.type === "income") {
+          return tx.paymentMethod || "حساب بنكي";
+        }
+        var method = tx.paymentMethod || "كاش";
+        if (method === "كاش") {
+          return "كاش";
+        }
+        var parts = [method];
+        if (method === "فيزا" && tx.cardType) {
+          parts.push(tx.cardType);
+        }
+        if (tx.bankName) {
+          parts.push(tx.bankName);
+        }
+        return parts.join(" • ");
+      }
+
       function addTransaction(tx) {
         var amount = Number(tx.amount);
         if (!isFinite(amount) || amount <= 0) {
@@ -458,8 +567,11 @@
           type: tx.type === "income" ? "income" : "expense",
           amount: Math.round(amount * 100) / 100,
           category: tx.category || (tx.type === "income" ? "راتب" : "أخرى"),
+          paymentMethod: tx.paymentMethod || (tx.type === "income" ? "حساب بنكي" : "كاش"),
+          cardType: tx.cardType || "",
+          bankName: tx.bankName || "",
           note: (tx.note || "").trim(),
-          source: tx.source || "يدوي",
+          source: tx.source || "تسجيل ذاتي",
           date: tx.date || new Date().toLocaleString("ar-EG")
         };
 
@@ -478,18 +590,118 @@
         showToast("تم حذف العملية.");
       }
 
-      function parseBankSms(text) {
-        var clean = String(text || "").trim();
-        if (!clean) {
-          return { ok: false, error: "اكتب أو الصق نص رسالة البنك أولاً." };
+      function createBackupSnapshot(label) {
+        var snapshot = {
+          id: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+          label: label || "نسخة احتياطية",
+          createdAt: new Date().toLocaleString("ar-EG"),
+          count: state.transactions.length,
+          transactions: JSON.parse(JSON.stringify(state.transactions)),
+          seenSmsHashes: state.seenSmsHashes.slice()
+        };
+
+        state.backups.unshift(snapshot);
+        if (state.backups.length > MAX_BACKUPS) {
+          state.backups = state.backups.slice(0, MAX_BACKUPS);
+        }
+        saveState();
+        renderBackups();
+        showToast("تم حفظ نسخة احتياطية (" + snapshot.count + " عملية).");
+      }
+
+      function restoreBackupSnapshot(backupId) {
+        var found = null;
+        for (var i = 0; i < state.backups.length; i++) {
+          if (state.backups[i].id === backupId) {
+            found = state.backups[i];
+            break;
+          }
+        }
+        if (!found) {
+          showToast("لم يتم العثور على النسخة الاحتياطية.", true);
+          return;
         }
 
-        // تحويل الأرقام العربية/الفارسية إلى إنجليزية
+        if (!window.confirm("هل تريد استرجاع هذه النسخة الاحتياطية من (" + found.createdAt + ")؟")) {
+          return;
+        }
+
+        state.transactions = JSON.parse(JSON.stringify(found.transactions || []));
+        state.seenSmsHashes = Array.isArray(found.seenSmsHashes) ? found.seenSmsHashes.slice() : [];
+        saveState();
+        render();
+        showToast("تمت استعادة النسخة الاحتياطية بنجاح.");
+      }
+
+      function deleteBackupSnapshot(backupId) {
+        state.backups = state.backups.filter(function (b) {
+          return b.id !== backupId;
+        });
+        saveState();
+        renderBackups();
+        showToast("تم حذف النسخة الاحتياطية.");
+      }
+
+      function exportBackupJson() {
+        var payload = {
+          exportedAt: new Date().toISOString(),
+          transactions: state.transactions,
+          seenSmsHashes: state.seenSmsHashes,
+          backups: state.backups
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        var today = new Date().toISOString().slice(0, 10);
+
+        link.href = url;
+        link.download = "backup-expenses-" + today + ".json";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+        showToast("تم تحميل ملف النسخة الاحتياطية (JSON).");
+      }
+
+      function importBackupJsonFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var data = JSON.parse(String(e.target.result || ""));
+            if (!data || !Array.isArray(data.transactions)) {
+              showToast("ملف JSON غير صالح أو لا يحتوي على عمليات.", true);
+              return;
+            }
+            createBackupSnapshot("تلقائية قبل الاستيراد");
+            state.transactions = data.transactions;
+            state.seenSmsHashes = Array.isArray(data.seenSmsHashes) ? data.seenSmsHashes : [];
+            if (Array.isArray(data.backups) && data.backups.length > 0 && state.backups.length <= 1) {
+              state.backups = data.backups.concat(state.backups).slice(0, MAX_BACKUPS);
+            }
+            saveState();
+            render();
+            showToast("تم استيراد البيانات بنجاح (" + state.transactions.length + " عملية).");
+          } catch (err) {
+            showToast("تعذر قراءة ملف JSON.", true);
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      function parseBankOrInstapaySms(text, forceChannel) {
+        var clean = String(text || "").trim();
+        if (!clean) {
+          return { ok: false, error: "اكتب أو الصق نص الرسالة أولاً." };
+        }
+
         var normalized = clean
           .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
           .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); });
 
-        // استخراج المبالغ الرقمية وتجاهل الأرقام المسبوقة بـ * أو # أو التي تبدو كأرقام بطاقات
         var matches = normalized.match(/(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d{1,2})?/g);
         if (!matches || matches.length === 0) {
           return { ok: false, error: "لم أتمكن من العثور على مبلغ في الرسالة." };
@@ -509,10 +721,28 @@
         }
 
         var lower = normalized.toLowerCase();
-        var isIncome =
-          /إيداع|راتب|مرتب|وارد|تحويل وارد|تم إضافة|مكافأة|deposit|credited|salary|refund|received/.test(lower);
+        var isInstapay =
+          forceChannel === "instapay" ||
+          /instapay|إنستاباي|انستا باي|ipa/.test(lower);
 
-        var category = isIncome ? "راتب" : "بنك / بطاقة";
+        var isIncome =
+          /إيداع|راتب|مرتب|وارد|تحويل وارد|تم إضافة|مكافأة|استلام|deposit|credited|salary|refund|received/.test(lower);
+
+        var paymentMethod = isInstapay ? "إنستاباي" : "فيزا";
+        var cardType = "";
+        var bankName = "";
+
+        if (!isInstapay) {
+          if (/ميزة|meeza/.test(lower)) cardType = "ميزة";
+          else if (/كريديت|credit/.test(lower)) cardType = "كريديت";
+          else if (/خصم مباشر|debit/.test(lower)) cardType = "خصم مباشر";
+        }
+
+        if (/بنك مصر|banque misr|bm/.test(lower)) bankName = "بنك مصر";
+        else if (/\bcib\b|التجاري الدولي/.test(lower)) bankName = "CIB";
+        else if (/الأهلي|nbe/.test(lower)) bankName = "البنك الأهلي";
+
+        var category = isIncome ? "راتب" : (isInstapay ? "تحويل إنستاباي" : "بنك / بطاقة");
         if (!isIncome) {
           if (/uber|careem|metro|fuel|gas|بنزين|مواصلات|أوبر|كريم/.test(lower)) {
             category = "مواصلات";
@@ -530,20 +760,23 @@
           type: isIncome ? "income" : "expense",
           amount: amount,
           category: category,
-          note: clean.slice(0, 90),
-          source: "رسالة بنك"
+          paymentMethod: paymentMethod,
+          cardType: cardType,
+          bankName: bankName,
+          note: clean.slice(0, 95),
+          source: isInstapay ? "رسالة إنستاباي" : "رسالة بنك"
         };
       }
 
-      function handleSmsInput(rawText, allowDuplicate) {
-        var parsed = parseBankSms(rawText);
+      function handleSmsInput(rawText, forceChannel) {
+        var parsed = parseBankOrInstapaySms(rawText, forceChannel);
         if (!parsed.ok) {
           showToast(parsed.error, true);
           return false;
         }
 
         var h = hashString(rawText);
-        if (!allowDuplicate && state.seenSmsHashes.indexOf(h) !== -1) {
+        if (state.seenSmsHashes.indexOf(h) !== -1) {
           showToast("هذه الرسالة مسجلة من قبل ولم تُضف مرة أخرى.", true);
           return false;
         }
@@ -552,21 +785,24 @@
           type: parsed.type,
           amount: parsed.amount,
           category: parsed.category,
+          paymentMethod: parsed.paymentMethod,
+          cardType: parsed.cardType,
+          bankName: parsed.bankName,
           note: parsed.note,
           source: parsed.source
         });
 
         if (added) {
-          if (state.seenSmsHashes.indexOf(h) === -1) {
-            state.seenSmsHashes.push(h);
-            saveState();
-          }
+          state.seenSmsHashes.push(h);
+          saveState();
           showToast(
             "تمت إضافة " +
               (parsed.type === "income" ? "دخل" : "مصروف") +
               " بقيمة " +
               formatMoney(parsed.amount) +
-              " من رسالة البنك."
+              " (" +
+              parsed.source +
+              ")."
           );
         }
         return added;
@@ -583,7 +819,17 @@
           return;
         }
 
-        var headers = ["النوع", "المبلغ", "التصنيف", "الملاحظة / البيان", "المصدر", "التاريخ"];
+        var headers = [
+          "النوع",
+          "المبلغ",
+          "التصنيف",
+          "طريقة الدفع / الاستلام",
+          "نوع البطاقة",
+          "البنك",
+          "الملاحظة / البيان",
+          "المصدر",
+          "التاريخ"
+        ];
         var lines = [headers.map(csvEscape).join(",")];
 
         for (var i = 0; i < state.transactions.length; i++) {
@@ -593,6 +839,9 @@
               t.type === "income" ? "دخل / راتب" : "مصروف",
               t.amount,
               t.category,
+              t.paymentMethod || "",
+              t.cardType || "",
+              t.bankName || "",
               t.note,
               t.source,
               t.date
@@ -602,7 +851,6 @@
           );
         }
 
-        // إضافة UTF-8 BOM لكي يفتح Excel العربية بشكل صحيح
         var csvContent = "\uFEFF" + lines.join("\r\n");
         var blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         var url = URL.createObjectURL(blob);
@@ -620,6 +868,44 @@
         }, 1000);
 
         showToast("تم تصدير ملف CSV بنجاح (يفتح مباشرة في Excel).");
+      }
+
+      function renderBackups() {
+        var el = document.getElementById("backupList");
+        if (!el) return;
+
+        if (!state.backups.length) {
+          el.innerHTML = '<div class="empty">لا توجد نسخ احتياطية محفوظة بعد. اضغط «حفظ نسخة احتياطية الآن» قبل أي تعديل كبير.</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < state.backups.length; i++) {
+          var b = state.backups[i];
+          html +=
+            '<div class="item">' +
+            "<div>" +
+            '<div class="item-title">' +
+            escapeHtml(b.label) +
+            " (" +
+            escapeHtml(String(b.count)) +
+            " عملية)" +
+            "</div>" +
+            '<div class="item-meta">' +
+            escapeHtml(b.createdAt) +
+            "</div>" +
+            "</div>" +
+            '<div class="item-right">' +
+            '<button type="button" class="btn-secondary" data-restore-backup="' +
+            escapeHtml(b.id) +
+            '">استعادة</button>' +
+            '<button type="button" class="btn-danger-soft" data-delete-backup="' +
+            escapeHtml(b.id) +
+            '">حذف</button>' +
+            "</div>" +
+            "</div>";
+        }
+        el.innerHTML = html;
       }
 
       function render() {
@@ -647,7 +933,8 @@
 
         var listEl = document.getElementById("txList");
         if (!state.transactions.length) {
-          listEl.innerHTML = '<div class="empty">لا توجد عمليات مسجلة بعد. أضف راتباً أو مصروفاً أو رسالة بنك.</div>';
+          listEl.innerHTML = '<div class="empty">لا توجد عمليات مسجلة بعد. أضف راتباً أو مصروفاً أو رسالة بنك/إنستاباي.</div>';
+          renderBackups();
           return;
         }
 
@@ -655,11 +942,16 @@
         for (var j = 0; j < state.transactions.length; j++) {
           var item = state.transactions[j];
           var isInc = item.type === "income";
+          var payLabel = formatPaymentLabel(item);
+
           html +=
             '<div class="item">' +
             "<div>" +
             '<div class="item-title">' +
             escapeHtml(item.category) +
+            '<span class="badge">' +
+            escapeHtml(payLabel) +
+            "</span>" +
             (item.note ? " — " + escapeHtml(item.note) : "") +
             "</div>" +
             '<div class="item-meta">' +
@@ -683,12 +975,39 @@
         }
 
         listEl.innerHTML = html;
+        renderBackups();
+      }
+
+      function updatePaymentFieldsVisibility() {
+        var method = document.getElementById("paymentMethod").value;
+        var bankSelect = document.getElementById("bankName").value;
+        var cardGroup = document.getElementById("cardTypeGroup");
+        var bankGroup = document.getElementById("bankNameGroup");
+        var customBankGroup = document.getElementById("customBankGroup");
+
+        if (method === "فيزا") {
+          cardGroup.className = "";
+          bankGroup.className = "";
+        } else if (method === "إنستاباي") {
+          cardGroup.className = "hidden-field";
+          bankGroup.className = "";
+        } else {
+          cardGroup.className = "hidden-field";
+          bankGroup.className = "hidden-field";
+        }
+
+        if (method !== "كاش" && bankSelect === "بنك آخر") {
+          customBankGroup.className = "";
+        } else {
+          customBankGroup.className = "hidden-field";
+        }
       }
 
       function processUrlParams() {
         try {
           var params = new URLSearchParams(window.location.search);
           var smsParam = params.get("sms");
+          var instapayParam = params.get("instapay");
           var salaryParam = params.get("salary");
           var noteParam = params.get("note") || "";
           var didChange = false;
@@ -699,34 +1018,43 @@
                 type: "income",
                 amount: Number(salaryParam),
                 category: "راتب",
+                paymentMethod: "حساب بنكي",
                 note: noteParam || "إضافة سريعة للراتب",
                 source: "اختصار / رابط"
               })
             ) {
               didChange = true;
-              showToast("تمت إضافة الراتب من الرابط بنجاح.");
             }
           }
 
-          if (smsParam && smsParam.trim()) {
-            if (handleSmsInput(smsParam, false)) {
+          if (instapayParam && instapayParam.trim()) {
+            if (handleSmsInput(instapayParam, "instapay")) {
               didChange = true;
             }
           }
 
-          // تنظيف المعاملات من شريط العنوان لتجنب تكرار الإضافة عند إعادة التحميل
+          if (smsParam && smsParam.trim()) {
+            if (handleSmsInput(smsParam, null)) {
+              didChange = true;
+            }
+          }
+
           if (didChange && window.history && window.history.replaceState) {
             window.history.replaceState({}, document.title, window.location.pathname);
           }
         } catch (err) {
-          // تجاهل أخطاء قراءة المعاملات بهدوء
+          // تجاهل أخطاء قراءة المعاملات
         }
       }
 
       function bindEvents() {
+        document.getElementById("paymentMethod").addEventListener("change", updatePaymentFieldsVisibility);
+        document.getElementById("bankName").addEventListener("change", updatePaymentFieldsVisibility);
+
         document.getElementById("salaryForm").addEventListener("submit", function (e) {
           e.preventDefault();
           var amountInput = document.getElementById("salaryAmount");
+          var methodInput = document.getElementById("salaryMethod");
           var noteInput = document.getElementById("salaryNote");
           var amount = parseFloat(amountInput.value);
 
@@ -735,6 +1063,7 @@
               type: "income",
               amount: amount,
               category: "راتب",
+              paymentMethod: methodInput.value,
               note: noteInput.value || "راتب",
               source: "تسجيل ذاتي"
             })
@@ -749,19 +1078,38 @@
           e.preventDefault();
           var amountInput = document.getElementById("expenseAmount");
           var catInput = document.getElementById("expenseCategory");
+          var methodInput = document.getElementById("paymentMethod");
+          var cardInput = document.getElementById("cardType");
+          var bankInput = document.getElementById("bankName");
+          var customBankInput = document.getElementById("customBankName");
           var noteInput = document.getElementById("expenseNote");
+
           var amount = parseFloat(amountInput.value);
+          var method = methodInput.value;
+          var cardType = method === "فيزا" ? cardInput.value : "";
+          var bankName = "";
+
+          if (method !== "كاش") {
+            bankName =
+              bankInput.value === "بنك آخر"
+                ? (customBankInput.value.trim() || "بنك آخر")
+                : bankInput.value;
+          }
 
           if (
             addTransaction({
               type: "expense",
               amount: amount,
               category: catInput.value,
+              paymentMethod: method,
+              cardType: cardType,
+              bankName: bankName,
               note: noteInput.value,
               source: "تسجيل ذاتي"
             })
           ) {
             amountInput.value = "";
+            customBankInput.value = "";
             noteInput.value = "";
             showToast("تمت إضافة المصروف بنجاح.");
           }
@@ -769,17 +1117,47 @@
 
         document.getElementById("parseSmsBtn").addEventListener("click", function () {
           var smsEl = document.getElementById("smsText");
-          if (handleSmsInput(smsEl.value, false)) {
+          if (handleSmsInput(smsEl.value, null)) {
             smsEl.value = "";
           }
         });
 
-        document.getElementById("sampleExpenseSmsBtn").addEventListener("click", function () {
-          document.getElementById("smsText").value = "تم خصم 185.00 ج.م من بطاقتك لدى سوبر ماركت في 08/12/2026";
+        document.getElementById("sampleBankSmsBtn").addEventListener("click", function () {
+          document.getElementById("smsText").value = "تم خصم 420.00 ج.م من بطاقة CIB كريديت في 08/12/2026";
         });
 
-        document.getElementById("sampleSalarySmsBtn").addEventListener("click", function () {
-          document.getElementById("smsText").value = "تم إضافة 18500.00 ج.م إيداع راتب إلى حسابك";
+        document.getElementById("sampleInstapayBtn").addEventListener("click", function () {
+          document.getElementById("smsText").value = "InstaPay: تم تحويل 650.00 EGP من حساب بنك مصر بنجاح";
+        });
+
+        document.getElementById("createBackupBtn").addEventListener("click", function () {
+          createBackupSnapshot("نسخة يدوية");
+        });
+
+        document.getElementById("exportJsonBtn").addEventListener("click", exportBackupJson);
+
+        document.getElementById("importJsonTriggerBtn").addEventListener("click", function () {
+          document.getElementById("importJsonFile").click();
+        });
+
+        document.getElementById("importJsonFile").addEventListener("change", function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (file) {
+            importBackupJsonFile(file);
+            e.target.value = "";
+          }
+        });
+
+        document.getElementById("backupList").addEventListener("click", function (e) {
+          var restoreBtn = e.target.closest("[data-restore-backup]");
+          if (restoreBtn) {
+            restoreBackupSnapshot(restoreBtn.getAttribute("data-restore-backup"));
+            return;
+          }
+          var delBtn = e.target.closest("[data-delete-backup]");
+          if (delBtn) {
+            deleteBackupSnapshot(delBtn.getAttribute("data-delete-backup"));
+          }
         });
 
         document.getElementById("exportCsvBtn").addEventListener("click", exportToCsv);
@@ -789,12 +1167,13 @@
             showToast("السجل فارغ بالفعل.");
             return;
           }
-          if (window.confirm("هل أنت متأكد من مسح جميع العمليات المسجلة؟")) {
+          if (window.confirm("سيتم حفظ نسخة احتياطية تلقائية قبل مسح العمليات. هل تريد المتابعة؟")) {
+            createBackupSnapshot("تلقائية قبل مسح الكل");
             state.transactions = [];
             state.seenSmsHashes = [];
             saveState();
             render();
-            showToast("تم مسح جميع البيانات.");
+            showToast("تم مسح العمليات مع الاحتفاظ بنسخة احتياطية.");
           }
         });
 
@@ -806,6 +1185,7 @@
       }
 
       loadState();
+      updatePaymentFieldsVisibility();
       bindEvents();
       render();
       processUrlParams();

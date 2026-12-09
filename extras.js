@@ -12,9 +12,8 @@
   function hash(s) { var h = 2166136261; s = String(s || "").trim(); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
   function sum(a) { return a.reduce(function (t, x) { return t + (Number(x.amount) || 0); }, 0); }
   function mainState() { var s = rd(KEY, {}); s.transactions = s.transactions || []; s.seenSmsHashes = s.seenSmsHashes || []; s.backups = s.backups || []; return s; }
-  function ex() { var x = rd(XKEY, {}); x.limit = x.limit || 0; x.payments = x.payments || []; return x; }
+  function ex() { var x = rd(XKEY, {}); x.limit = x.limit || 0; x.payments = x.payments || []; x.cash = x.cash || []; return x; }
   function mk(o) { return { id: uid(), type: o.type || "expense", amount: Math.round(o.amount * 100) / 100, category: o.category || "أخرى", paymentMethod: o.paymentMethod || "كاش", cardType: o.cardType || "", bankName: o.bankName || "", note: (o.note || "").trim(), source: o.source || "تسجيل ذاتي", txDate: o.txDate, date: adate(o.txDate) }; }
-  function isCash(t) { return t.type === "expense" && t.paymentMethod === "كاش"; }
   function isCredit(t) { return t.type === "expense" && t.paymentMethod === "فيزا" && t.cardType === "كريديت"; }
   function toast(m, err) { var e = $("toast"); if (!e) return; e.textContent = m; e.className = "toast show " + (err ? "err" : "ok"); setTimeout(function () { e.className = "toast"; }, 4500); }
   function done(m) { try { sessionStorage.setItem("xmsg", m); } catch (e) {} location.reload(); }
@@ -79,17 +78,22 @@
       '<div class="list" id="xCrList" style="margin-top:12px"></div></section>' +
 
       '<section class="card"><h2>💵 متابعة الكاش</h2>' +
-      '<div class="stat" style="margin-bottom:12px"><div class="label">إجمالي مصروف الكاش</div><div class="value val-expense" id="xCashTotal">0.00</div></div>' +
-      '<div class="grid-3"><div><label for="xCashAmt">المبلغ</label><input type="number" step="0.01" min="0.01" id="xCashAmt" /></div>' +
-      '<div><label for="xCashDate">التاريخ</label><input type="date" id="xCashDate" value="' + t + '" /></div>' +
+      '<div class="hint" style="margin:0 0 10px">قسم منفصل تماماً: لا يتأثر بمصروفاتك المسجلة ولا يُخصم من الراتب. سجّلي هنا بس الكاش اللي صرفتيه وراح في إيه.</div>' +
+      '<div class="stat" style="margin-bottom:12px"><div class="label">إجمالي ما صُرف كاش</div><div class="value" id="xCashTotal">0.00</div></div>' +
+      '<div id="xCashCats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>' +
+      '<div class="grid-2"><div><label for="xCashAmt">المبلغ</label><input type="number" step="0.01" min="0.01" id="xCashAmt" /></div>' +
+      '<div><label for="xCashDate">التاريخ</label><input type="date" id="xCashDate" value="' + t + '" /></div></div>' +
+      '<div class="grid-2" style="margin-top:10px"><div><label for="xCashCat">صرفته في إيه؟</label><select id="xCashCat"><option>أكل وشرب</option><option>مواصلات</option><option>فواتير وخدمات</option><option>تسوق</option><option>صحة</option><option>أخرى</option></select></div>' +
       '<div><label for="xCashNote">ملاحظة</label><input type="text" id="xCashNote" /></div></div>' +
-      '<div class="row-actions"><button type="button" class="btn-expense" id="xCashAdd">إضافة مصروف كاش</button></div>' +
+      '<div class="row-actions"><button type="button" class="btn-primary" id="xCashAdd">إضافة</button></div>' +
       '<div class="list" id="xCashList" style="margin-top:12px"></div></section>' +
 
       '<section class="card"><h2>📥 استيراد عمليات الاختصار</h2>' +
       '<div class="hint" style="margin:0 0 10px">اختار ملف النص اللي الاختصار بيسجل فيه رسائل البنك. العمليات الجديدة بس هتتضاف، واللي سجلتيها بإيدك مش هتتمسح.</div>' +
       '<div class="row-actions" style="margin-top:0"><button type="button" class="btn-accent" id="xImpBtn">استيراد من ملف</button>' +
-      '<input type="file" id="xImpFile" accept=".txt,text/plain" class="hidden-field" /></div></section>');
+      '<input type="file" id="xImpFile" accept=".txt,text/plain" class="hidden-field" /></div>' +
+      '<div class="hint" style="margin-top:12px">نسخة بيانات الكاش وسداد الكريديت وحد الكارت (النسخ العادية فوق مش بتشملها):</div>' +
+      '<div class="row-actions"><button type="button" class="btn-secondary" id="xBkSave">تحميل نسخة (كاش + سداد)</button><button type="button" class="btn-secondary" id="xBkLoad">استعادة نسخة</button><input type="file" id="xBkFile" accept=".json,application/json" class="hidden-field" /></div></section>');
 
     $("xLimitBtn").onclick = function () { var x = ex(); x.limit = Math.max(0, parseFloat($("xLimit").value) || 0); wr(XKEY, x); render(); toast("تم حفظ حد الكارت."); };
     $("xCrAdd").onclick = function () {
@@ -104,17 +108,35 @@
     };
     $("xCashAdd").onclick = function () {
       var a = parseFloat($("xCashAmt").value); if (!(a > 0)) { toast("اكتبي مبلغ صحيح.", true); return; }
-      var s = mainState(); s.transactions.unshift(mk({ amount: a, category: "كاش", paymentMethod: "كاش", note: $("xCashNote").value || "مصروف كاش", txDate: $("xCashDate").value || today() }));
-      wr(KEY, s); done("تمت إضافة مصروف الكاش.");
+      var x = ex(); x.cash.unshift({ id: uid(), amount: Math.round(a * 100) / 100, txDate: $("xCashDate").value || today(), cat: $("xCashCat").value, note: ($("xCashNote").value || "").trim() });
+      wr(XKEY, x); $("xCashAmt").value = ""; $("xCashNote").value = ""; render(); toast("تمت الإضافة (لا تؤثر على الراتب).");
     };
     $("xImpBtn").onclick = function () { $("xImpFile").click(); };
     $("xImpFile").onchange = function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
       var r = new FileReader(); r.onload = function () { doImport(r.result); }; r.readAsText(f, "utf-8"); e.target.value = "";
     };
+    $("xBkSave").onclick = function () {
+      var b = new Blob([JSON.stringify(ex(), null, 2)], { type: "application/json" }), u = URL.createObjectURL(b), a = document.createElement("a");
+      a.href = u; a.download = "extras-backup-" + today() + ".json"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+    };
+    $("xBkLoad").onclick = function () { $("xBkFile").click(); };
+    $("xBkFile").onchange = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var r = new FileReader(); r.onload = function () {
+        try {
+          var d = JSON.parse(r.result), x = ex(), n = 0;
+          ["cash", "payments"].forEach(function (k) { (Array.isArray(d[k]) ? d[k] : []).forEach(function (it) { if (it && it.id && !x[k].some(function (q) { return q.id === it.id; })) { x[k].push(it); n++; } }); });
+          if (!x.limit && d.limit > 0) x.limit = d.limit;
+          wr(XKEY, x); render(); toast("تم دمج " + n + " عملية من النسخة.");
+        } catch (err) { toast("ملف غير صالح.", true); }
+      }; r.readAsText(f, "utf-8"); e.target.value = "";
+    };
     function del(e) {
       var b = e.target.closest("[data-xdel]"); if (!b) return;
       var p = b.getAttribute("data-xdel").split(":"), id = p[1];
+      if (p[0] === "cash") { var c = ex(); c.cash = c.cash.filter(function (q) { return q.id !== id; }); wr(XKEY, c); render(); toast("تم الحذف."); return; }
       if (p[0] === "pay") { var x = ex(); x.payments = x.payments.filter(function (q) { return q.id !== id; }); wr(XKEY, x); }
       else { var s = mainState(); s.transactions = s.transactions.filter(function (q) { return q.id !== id; }); wr(KEY, s); }
       done("تم الحذف.");
@@ -130,7 +152,7 @@
   function render() {
     if (!$("xCrList")) return;
     var s = mainState(), x = ex();
-    var cash = s.transactions.filter(isCash), cr = s.transactions.filter(isCredit);
+    var cash = x.cash, cr = s.transactions.filter(isCredit);
     var buy = sum(cr), paid = sum(x.payments), owed = buy - paid;
     $("xCashTotal").textContent = money(sum(cash));
     $("xCrBuy").textContent = money(buy);
@@ -148,11 +170,27 @@
         : row("pay", i.t.id, "سداد للبنك", adate(i.t.txDate), i.t.amount, "amount-income", "+");
     }).join("") : '<div class="empty">لا توجد عمليات كريديت بعد.</div>';
 
-    $("xCashList").innerHTML = cash.length ? cash.map(function (t) {
-      return row("cash", t.id, t.note || "مصروف كاش", (t.date || adate(t.txDate)) + " • " + t.source, t.amount, "amount-expense", "-");
+    var bycat = {};
+    cash.forEach(function (t) { var k = t.cat || "أخرى"; bycat[k] = (bycat[k] || 0) + (Number(t.amount) || 0); });
+    $("xCashCats").innerHTML = Object.keys(bycat).sort(function (a, b) { return bycat[b] - bycat[a]; }).map(function (k) { return '<span class="badge">' + esc(k) + ": " + money(bycat[k]) + "</span>"; }).join("");
+    var cl = cash.slice().sort(function (a, b) { return (a.txDate || "") < (b.txDate || "") ? 1 : -1; });
+    $("xCashList").innerHTML = cl.length ? cl.map(function (t) {
+      return row("cash", t.id, (t.cat || "أخرى") + (t.note ? " — " + t.note : ""), adate(t.txDate), t.amount, "item-title", "");
     }).join("") : '<div class="empty">لا توجد مصروفات كاش بعد.</div>';
   }
 
+  function migrate() {
+    var s = mainState(), keep = [], moved = [];
+    s.transactions.forEach(function (t) { (t.category === "كاش" && t.paymentMethod === "كاش" && t.source === "تسجيل ذاتي" ? moved : keep).push(t); });
+    if (!moved.length) return false;
+    var x = ex();
+    moved.forEach(function (t) { x.cash.push({ id: t.id, amount: t.amount, txDate: t.txDate, cat: "أخرى", note: t.note === "مصروف كاش" ? "" : t.note }); });
+    s.transactions = keep; wr(KEY, s); wr(XKEY, x);
+    done("اتنقلت مصروفات الكاش القديمة للقسم المنفصل.");
+    return true;
+  }
+
+  if (migrate()) return;
   build();
   render();
   var c = $("txCount");
